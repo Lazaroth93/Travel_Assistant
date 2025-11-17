@@ -77,7 +77,7 @@ export const StreamingChatInterface = () => {
                     type: 'agent',
                     content: `¡Hola! Soy tu asistente de viaje personal. ¿Qué te apetece hacer hoy? Estoy aquí para ayudarte en todo lo que puedas necesitar para tu próxima aventura.
 
-¿Quieres explorar algún lugar en ${loc.city} o estás pensando en un viaje más lejano?
+¿Quieres explorar algún lugar en ${loc.city || loc.name} o estás pensando en un viaje más lejano?
 
 Puedo ayudarte con:
 • Recomendaciones de destinos
@@ -208,7 +208,7 @@ Puedo ayudarte con:
                     <div className="flex items-center gap-2 px-3 py-1.5 bg-primary-50 border border-primary-200 rounded-lg">
                         <MapPin className="w-4 h-4 text-primary-600" />
                         <span className="text-sm font-medium text-primary-700">
-                            {location.city}, {location.country}
+                            {location.city || location.name}, {location.country}
                         </span>
                     </div>
                 ) : null}
