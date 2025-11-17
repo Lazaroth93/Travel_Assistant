@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Send, MapPin, Cloud, Clock, Loader, AlertCircle, CheckCircle } from 'lucide-react';
+import { locationApi } from '@/lib/api';
 
 // Función para renderizar Markdown con formato rico
 const renderMarkdown = (text: string) => {
@@ -134,6 +135,49 @@ Puedo ayudarte con:
         }
     }, [step, userContext, chatMessages.length]);
 
+    // Función auxiliar para obtener clima de Open-Meteo (API gratuita)
+    const getWeatherFromOpenMeteo = async (latitude: number, longitude: number) => {
+        try {
+            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto`;
+            const weatherResponse = await fetch(weatherUrl);
+
+            if (weatherResponse.ok) {
+                const weatherData = await weatherResponse.json();
+                const current = weatherData.current || {};
+
+                // Mapear códigos de clima a descripciones en español
+                const weatherCodes: { [key: number]: string } = {
+                    0: 'Despejado', 1: 'Mayormente despejado', 2: 'Parcialmente nublado',
+                    3: 'Nublado', 45: 'Neblina', 48: 'Niebla',
+                    51: 'Llovizna ligera', 53: 'Llovizna', 55: 'Llovizna fuerte',
+                    61: 'Lluvia ligera', 63: 'Lluvia', 65: 'Lluvia fuerte',
+                    71: 'Nevada ligera', 73: 'Nevada', 75: 'Nevada fuerte',
+                    95: 'Tormenta'
+                };
+
+                const weatherCode = current.weather_code || 0;
+                const description = weatherCodes[weatherCode] || 'Despejado';
+
+                return {
+                    temperature: Math.round(current.temperature_2m || 20),
+                    description,
+                    humidity: current.relative_humidity_2m || 0,
+                    wind_speed: current.wind_speed_10m || 0
+                };
+            }
+        } catch (error) {
+            console.error('Error obteniendo clima de Open-Meteo:', error);
+        }
+
+        // Fallback si falla
+        return {
+            temperature: 20,
+            description: 'Despejado',
+            humidity: 50,
+            wind_speed: 0
+        };
+    };
+
     // Solicitar permiso de ubicación al montar el componente
     const requestLocationPermission = async () => {
         setLoading(true);
@@ -146,21 +190,19 @@ Puedo ayudarte con:
 
             navigator.geolocation.getCurrentPosition(
                 async (position) => {
-                    const { latitude, longitude } = position.coords;
+                    const { latitude, longitude, accuracy } = position.coords;
 
-                    // Mostrar mensaje temporal (sin coordenadas)
-                    setLocationDetected(`📍 Detectando tu ubicación...`);
+                    console.log('📍 Coordenadas obtenidas:', { latitude, longitude, accuracy: `${accuracy}m` });
 
-                    // Obtener contexto completo del backend
+                    // Mostrar mensaje temporal con precisión
+                    setLocationDetected(`📍 Detectando tu ubicación... (precisión: ${Math.round(accuracy)}m)`);
+
+                    // Intentar obtener contexto completo del backend
                     try {
-                        const response = await fetch(`http://localhost:8000/api/get-user-context?latitude=${latitude}&longitude=${longitude}`, {
-                            method: 'POST'
-                        });
-                        const data = await response.json();
+                        const data = await locationApi.getUserContext(latitude, longitude);
 
                         if (data.success) {
                             setUserContext(data.context);
-                            // Mostrar ciudad y país directamente
                             const city = data.context?.location?.city;
                             const country = data.context?.location?.country;
                             if (city && country) {
@@ -170,14 +212,118 @@ Puedo ayudarte con:
                             } else {
                                 setLocationDetected(`📍 Ubicación detectada correctamente`);
                             }
-                            // Esperar 1.5 segundos antes de avanzar para mostrar el mensaje
                             setTimeout(() => {
                                 setStep(1);
                             }, 1500);
                         }
                     } catch (err) {
-                        console.error('Error obteniendo contexto:', err);
-                        setError('Error al obtener información del clima');
+                        console.error('Backend no disponible, usando geocodificación directa:', err);
+
+                        // Modo degradado: usar OpenStreetMap Nominatim para obtener ciudad/país
+                        try {
+                            // Usar zoom 18 para máxima precisión en la geocodificación inversa
+                            const geocodeUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1&accept-language=es`;
+                            const geocodeResponse = await fetch(geocodeUrl, {
+                                headers: { 'User-Agent': 'TravelAssistant/1.0' }
+                            });
+
+                            if (geocodeResponse.ok) {
+                                const geocodeData = await geocodeResponse.json();
+                                const address = geocodeData.address || {};
+
+                                console.log('🗺️ Geocodificación completa:', address);
+
+                                // Priorizar barrio/suburb para ubicaciones urbanas precisas
+                                const city = address.city ||
+                                    address.town ||
+                                    address.village ||
+                                    address.municipality ||
+                                    address.suburb ||
+                                    address.neighbourhood ||
+                                    address.hamlet ||
+                                    'Tu ubicación';
+
+                                const country = address.country || 'Tu país';
+
+                                // Información adicional para depuración
+                                const displayName = geocodeData.display_name || 'Ubicación desconocida';
+                                console.log('📍 Ubicación detectada:', displayName);
+
+                                // Obtener clima de Open-Meteo
+                                const weather = await getWeatherFromOpenMeteo(latitude, longitude);
+
+                                // Determinar estación del año
+                                const month = new Date().getMonth() + 1;
+                                let season = 'Primavera';
+                                if (latitude >= 0) { // Hemisferio Norte
+                                    if (month >= 3 && month <= 5) season = 'Primavera';
+                                    else if (month >= 6 && month <= 8) season = 'Verano';
+                                    else if (month >= 9 && month <= 11) season = 'Otoño';
+                                    else season = 'Invierno';
+                                } else { // Hemisferio Sur
+                                    if (month >= 3 && month <= 5) season = 'Otoño';
+                                    else if (month >= 6 && month <= 8) season = 'Invierno';
+                                    else if (month >= 9 && month <= 11) season = 'Primavera';
+                                    else season = 'Verano';
+                                }
+
+                                setUserContext({
+                                    location: {
+                                        latitude,
+                                        longitude,
+                                        city,
+                                        country,
+                                        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+                                    },
+                                    weather,
+                                    time: new Date().toISOString(),
+                                    season
+                                });
+
+                                setLocationDetected(`📍 Ubicación detectada: ${city}, ${country}`);
+                            } else {
+                                throw new Error('Geocodificación falló');
+                            }
+                        } catch (geocodeErr) {
+                            console.error('Error en geocodificación:', geocodeErr);
+
+                            // Obtener al menos el clima aunque falle la geocodificación
+                            const weather = await getWeatherFromOpenMeteo(latitude, longitude);
+
+                            // Determinar estación del año
+                            const month = new Date().getMonth() + 1;
+                            let season = 'Primavera';
+                            if (latitude >= 0) { // Hemisferio Norte
+                                if (month >= 3 && month <= 5) season = 'Primavera';
+                                else if (month >= 6 && month <= 8) season = 'Verano';
+                                else if (month >= 9 && month <= 11) season = 'Otoño';
+                                else season = 'Invierno';
+                            } else { // Hemisferio Sur
+                                if (month >= 3 && month <= 5) season = 'Otoño';
+                                else if (month >= 6 && month <= 8) season = 'Invierno';
+                                else if (month >= 9 && month <= 11) season = 'Primavera';
+                                else season = 'Verano';
+                            }
+
+                            // Último fallback: solo coordenadas pero con clima real
+                            setUserContext({
+                                location: {
+                                    latitude,
+                                    longitude,
+                                    city: 'Tu ubicación',
+                                    country: 'Tu país',
+                                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+                                },
+                                weather,
+                                time: new Date().toISOString(),
+                                season
+                            });
+                            setLocationDetected(`📍 Ubicación detectada correctamente`);
+                        }
+
+                        setTimeout(() => {
+                            setStep(1);
+                        }, 1500);
                     }
 
                     setLoading(false);
@@ -188,6 +334,11 @@ Puedo ayudarte con:
 
                     // Intentar obtener ubicación por IP
                     fetchUserContextByIP();
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 60000,
+                    maximumAge: 0
                 }
             );
         } catch (err) {
@@ -198,19 +349,92 @@ Puedo ayudarte con:
 
     const fetchUserContextByIP = async () => {
         setLoading(true);
+
+        // Primero intentar con el backend
         try {
-            const response = await fetch('http://localhost:8000/api/get-user-context', {
-                method: 'POST'
-            });
-            const data = await response.json();
+            const data = await locationApi.getUserContext();
 
             if (data.success) {
                 setUserContext(data.context);
                 setStep(1);
+                setLoading(false);
+                return;
             }
-        } catch (error) {
-            console.error('Error fetching context by IP:', error);
-            setError('Error al obtener ubicación por IP');
+        } catch (backendError) {
+            console.log('Backend no disponible, intentando geolocalización por IP...');
+        }
+
+        // Si el backend no está disponible, intentar con API pública de geolocalización por IP
+        try {
+            const ipApiResponse = await fetch('https://ipapi.co/json/');
+
+            if (ipApiResponse.ok) {
+                const ipData = await ipApiResponse.json();
+                const latitude = ipData.latitude || 40.4168;
+                const longitude = ipData.longitude || -3.7038;
+
+                // Obtener clima real de Open-Meteo
+                const weather = await getWeatherFromOpenMeteo(latitude, longitude);
+
+                // Determinar estación del año
+                const month = new Date().getMonth() + 1;
+                let season = 'Primavera';
+                if (latitude >= 0) { // Hemisferio Norte
+                    if (month >= 3 && month <= 5) season = 'Primavera';
+                    else if (month >= 6 && month <= 8) season = 'Verano';
+                    else if (month >= 9 && month <= 11) season = 'Otoño';
+                    else season = 'Invierno';
+                } else { // Hemisferio Sur
+                    if (month >= 3 && month <= 5) season = 'Otoño';
+                    else if (month >= 6 && month <= 8) season = 'Invierno';
+                    else if (month >= 9 && month <= 11) season = 'Primavera';
+                    else season = 'Verano';
+                }
+
+                setUserContext({
+                    location: {
+                        latitude,
+                        longitude,
+                        city: ipData.city || 'Madrid',
+                        country: ipData.country_name || 'España',
+                        timezone: ipData.timezone || 'Europe/Madrid'
+                    },
+                    weather,
+                    time: new Date().toISOString(),
+                    season
+                });
+
+                setLocationDetected(`📍 Ubicación detectada por IP: ${ipData.city}, ${ipData.country_name}`);
+                setTimeout(() => {
+                    setStep(1);
+                }, 1500);
+            } else {
+                throw new Error('IP API falló');
+            }
+        } catch (ipError) {
+            console.error('Error obteniendo ubicación por IP:', ipError);
+
+            // Último fallback: ubicación por defecto (Madrid) con clima real
+            const weather = await getWeatherFromOpenMeteo(40.4168, -3.7038);
+
+            setUserContext({
+                location: {
+                    latitude: 40.4168,
+                    longitude: -3.7038,
+                    city: 'Madrid',
+                    country: 'España',
+                    timezone: 'Europe/Madrid'
+                },
+                weather,
+                time: new Date().toISOString(),
+                season: 'Otoño' // Noviembre en hemisferio norte
+            });
+
+            setError('Usando ubicación por defecto: Madrid, España');
+            setTimeout(() => {
+                setError(null);
+                setStep(1);
+            }, 2000);
         } finally {
             setLoading(false);
         }
