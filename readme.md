@@ -1,33 +1,56 @@
-┌─────────────────────────────────────────────────────────────┐
-│                    TRAVEL ASSISTANT SYSTEM                  │
-├─────────────────────────────────────────────────────────────┤
-│                                                              │
-│  Frontend (Next.js 14 + TypeScript)                        │
-│  ├── StreamingChatInterface (deep-agents-ui inspired)       │
-│  ├── SystemStatusDashboard (Live metrics)                   │
-│  ├── LangGraphFlow (Visual pipeline)                        │
-│  ├── Location Detection (Browser + Reverse Geocoding)       │
-│  └── Error Boundaries                                       │
-│                                                              │
-├─────────────────────────────────────────────────────────────┤
-│                                                              │
-│  Backend (FastAPI + LangGraph)                              │
-│  ├── Multi-Agent System (5 specialized agents)              │
-│  │   ├── Destination Finder (3 tools)                       │
-│  │   ├── Activity Planner (2 tools)                         │
-│  │   ├── Budget Optimizer (2 tools)                         │
-│  │   ├── Approval Manager (2 tools) [HITL]                  │
-│  │   └── Travel Optimizer (2 tools)                         │
-│  ├── Advanced Tools (6 sophisticated tools)                 │
-│  ├── Streaming API (SSE)                                    │
-│  └── LangSmith Integration (@traceable everywhere)          │
-│                                                              │
-├─────────────────────────────────────────────────────────────┤
-│                                                              │
-│  LangGraph StateGraph                                       │
-│  ├── Conditional routing                                    │
-│  ├── State management                                       │
-│  ├── Human-in-the-loop pause/resume                        │
-│  └── Tool orchestration                                     │
-│                                                              │
-└─────────────────────────────────────────────────────────────┘
+# ��� Travel Assistant System
+
+> **Full-stack AI-powered travel planning assistant with multi-agent orchestration, real-time streaming, and human-in-the-loop approval workflows.**
+
+[![Next.js](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.104-009688)](https://fastapi.tiangolo.com/)
+[![LangGraph](https://img.shields.io/badge/LangGraph-0.0.34-blue)](https://langchain-ai.github.io/langgraph/)
+
+## ��� Quick Start
+
+### Prerequisites
+- Node.js 18+ and npm
+- Python 3.10+
+- OpenAI API Key (required)
+
+### Running the Application
+
+**Terminal 1 - Backend:**
+```bash
+cd backend
+bash restart_backend.sh
+```
+Backend will be available at http://localhost:8000
+
+**Terminal 2 - Frontend:**
+```bash
+cd frontend
+npm run dev
+```
+Frontend will be available at http://localhost:3000
+
+---
+
+## ��� Project Structure
+
+```
+Travel_Assistant/
+├── backend/          # FastAPI + LangGraph backend
+├── frontend/         # Next.js 14 frontend
+└── README.md         # This file
+```
+
+See individual README files for detailed documentation:
+- [Backend Documentation](./backend/README.md)
+- [Frontend Documentation](./frontend/README.md)
+
+---
+
+## ���️ Technology Stack
+
+**Frontend:** Next.js 14, TypeScript, TailwindCSS, Zustand  
+**Backend:** FastAPI, LangGraph, OpenAI GPT-4, LangSmith
+
+---
+
+**Built with ❤️ by Lazaroth93**
