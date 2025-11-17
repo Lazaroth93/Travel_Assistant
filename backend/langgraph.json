@@ -1,0 +1,28 @@
+{
+  "name": "travel-assistant",
+  "version": "1.0.0",
+  "description": "Multi-agent travel planning system with human-in-the-loop capabilities",
+  "graphs": {
+    "multi_agent_system": "./app/agents/multi_agent_system.py:get_multi_agent_system"
+  },
+  "dependencies": [
+    "."
+  ],
+  "env": ".env",
+  "python_version": "3.10",
+  "agents": [
+    "destination_finder",
+    "activity_planner",
+    "budget_optimizer",
+    "approval_manager",
+    "travel_optimizer"
+  ],
+  "features": {
+    "human_in_loop": true,
+    "streaming": true,
+    "langsmith_tracing": true,
+    "conversational_agent": true
+  },
+  "tools_count": 11,
+  "llm_providers": ["openai", "grok"]
+}
