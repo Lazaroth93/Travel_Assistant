@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, FormEvent } from 'react';
 import { Send, Bot, User, MapPin, Clock, Zap, CheckCircle2, Loader2 } from 'lucide-react';
 import { locationApi, type LocationData } from '@/lib/api';
+import { useStore } from '@/lib/store';
 
 // Función para renderizar Markdown
 const renderMarkdown = (text: string) => {
@@ -50,6 +51,7 @@ interface AgentStep {
 }
 
 export const StreamingChatInterface = () => {
+    const storeUserContext = useStore((s) => s.userContext);
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -68,7 +70,24 @@ export const StreamingChatInterface = () => {
         const fetchLocation = async () => {
             setLocationLoading(true);
             try {
-                const loc = await locationApi.getFullLocation();
+                let loc: LocationData | null = null;
+
+                if (storeUserContext?.location?.city) {
+                    loc = {
+                        name: storeUserContext.location.city,
+                        city: storeUserContext.location.city,
+                        country: storeUserContext.location.country || '',
+                        coordinates: {
+                            lat: storeUserContext.location.latitude,
+                            lng: storeUserContext.location.longitude
+                        }
+                    };
+                }
+
+                if (!loc) {
+                    loc = await locationApi.getFullLocation();
+                }
+
                 setLocation(loc);
 
                 // Add welcome message from assistant (sin mensaje de sistema de ubicación)

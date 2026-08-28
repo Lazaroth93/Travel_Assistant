@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { UserContext } from './types';
 
 export interface Message {
   id: string;
@@ -53,6 +54,8 @@ interface AppState {
   updateSystemStatus: (status: Partial<SystemStatus>) => void;
   isStreaming: boolean;
   setIsStreaming: (streaming: boolean) => void;
+  userContext: UserContext | null;
+  setUserContext: (context: UserContext | null) => void;
   pendingApproval?: {
     id: string;
     action: string;
@@ -115,6 +118,8 @@ export const useStore = create<AppState>()(
         })),
       isStreaming: false,
       setIsStreaming: (streaming) => set({ isStreaming: streaming }),
+      userContext: null,
+      setUserContext: (context) => set({ userContext: context }),
       pendingApproval: undefined,
       setPendingApproval: (approval) => set({ pendingApproval: approval }),
       
@@ -143,6 +148,7 @@ export const useStore = create<AppState>()(
       partialize: (state) => ({
         preferences: state.preferences,
         messages: state.messages.slice(-50),
+        userContext: state.userContext,
       }),
     }
   )

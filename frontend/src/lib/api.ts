@@ -473,21 +473,140 @@ export const travelApi = {
     }
   },
   
-  healthCheck: async (): Promise<{ status: string; timestamp: string }> => {
+  getActivities: async (destination: string, activityType?: string): Promise<any> => {
     try {
-      const response = await fetch(`${API_BASE_URL}/health`);
-      
+      const response = await fetch(`${API_BASE_URL}/activities`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          destination,
+          activity_type: activityType,
+        }),
+      });
+
       if (!response.ok) {
-        throw new Error(`Health check failed: ${response.statusText}`);
+        throw new Error(`API error: ${response.statusText}`);
       }
-      
-      return response.json();
-    } catch (error) {
-      console.error('Health check error:', error);
-      // Return fallback response for development
+
+      const data = await response.json();
+
       return {
-        status: 'ok',
-        timestamp: new Date().toISOString(),
+        data: {
+          data: {
+            activities: data.activities || [],
+            total: data.total || (data.activities ? data.activities.length : 0),
+          }
+        }
+      };
+    } catch (error) {
+      console.error('Error fetching activities:', error);
+      return {
+        data: {
+          data: {
+            activities: [],
+            total: 0,
+          }
+        }
+      };
+    }
+  },
+
+  requestApproval: async (actionId: string, approved: boolean, feedback?: string): Promise<boolean> => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/approvals`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          action_id: actionId,
+          approved,
+          feedback,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`API error: ${response.statusText}`);
+      }
+
+      return true;
+    } catch (error) {
+      console.error('Error requesting approval:', error);
+      throw error;
+    }
+  },
+
+  getMultiAgentStatus: async (): Promise<any> => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/system/status`);
+
+      if (!response.ok) {
+        throw new Error(`API error: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+
+      return {
+        data: {
+          data: {
+            system: data.system || 'Travel Assistant',
+            status: data.status || 'ok',
+            version: data.version || '1.0.0',
+            total_agents: data.total_agents || 0,
+            total_tools: data.total_tools || 0,
+            agents: data.agents || [],
+            features: data.features || [],
+          }
+        }
+      };
+    } catch (error) {
+      console.error('Error fetching multi-agent status:', error);
+      // Return mock data for development
+      return {
+        data: {
+          data: {
+            system: 'Travel Assistant',
+            status: 'ok',
+            version: '1.0.0',
+            total_agents: 6,
+            total_tools: 11,
+            agents: [
+              {
+                name: 'Conversational Agent',
+                status: 'running',
+                description: 'Maneja el lenguaje natural y la detección de intención',
+              },
+              {
+                name: 'Destination Finder',
+                status: 'running',
+                description: 'Busca y compara destinos según tu perfil',
+              },
+              {
+                name: 'Activity Planner',
+                status: 'running',
+                description: 'Planifica actividades y optimiza itinerarios',
+              },
+              {
+                name: 'Budget Optimizer',
+                status: 'running',
+                description: 'Calcula presupuestos y recomienda alojamiento',
+              },
+              {
+                name: 'Approval Manager',
+                status: 'running',
+                description: 'Gestiona aprobaciones humanas (human-in-the-loop)',
+              },
+              {
+                name: 'Travel Optimizer',
+                status: 'running',
+                description: 'Optimiza rutas multi-ciudad y huella de carbono',
+              },
+            ],
+            features: ['human-in-the-loop', 'langsmith', 'multi-agent', 'streaming'],
+          }
+        }
       };
     }
   },
