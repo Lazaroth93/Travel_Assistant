@@ -1,0 +1,1 @@
+"""Paquete API: routers FastAPI de la aplicación."""

@@ -5,7 +5,7 @@ Integrado con LangSmith para observabilidad y tracking.
 
 import requests
 from typing import List, Dict, Any, Optional
-from app.config import settings
+from app.core.config import settings
 
 # Importar LangSmith para tracking
 try:
