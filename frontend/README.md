@@ -1,8 +1,14 @@
 # Frontend - Travel Assistant UI
 
-> Next.js 14 + TypeScript modern interface for AI-powered travel planning
+> Next.js 14 + TypeScript interface for AI-powered travel planning.
 
-## ��� Quick Start
+---
+
+## Overview
+
+The frontend is a single-page application built with the Next.js App Router and TailwindCSS. It provides a conversational chat with the backend planner, real-time execution monitoring, an approval UI and a progressive trip-configuration wizard, all backed by a Zustand store persisted to `localStorage`.
+
+## Quick Start
 
 ### Installation
 
@@ -10,335 +16,143 @@
 # Install dependencies
 npm install
 
-# Create environment file
-# .env.local with:
-# NEXT_PUBLIC_API_URL=http://localhost:8000
+# Create the environment file
+cp .env.example .env.local
+# Set NEXT_PUBLIC_API_URL to your backend URL (defaults to http://localhost:8000)
 ```
 
 ### Running
 
 ```bash
-# Development server (http://localhost:3000)
-npm run dev
-
-# Production build
-npm run build
-
-# Start production server
-npm start
-
-# Lint code
-npm run lint
+npm run dev       # development server -> http://localhost:3000
+npm run build     # production build
+npm start         # production server
+npm run lint      # lint the code
 ```
 
----
-
-## ��� Structure
+## Project Structure
 
 ```
 frontend/
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx                   # Main application page
-│   │   ├── layout.tsx                 # Root layout with metadata
-│   │   └── globals.css                # TailwindCSS global styles
+│   │   ├── layout.tsx               # Root layout & metadata
+│   │   ├── page.tsx                 # Main application page (tabs: user / developer)
+│   │   └── globals.css              # Tailwind global styles
 │   ├── components/
-│   │   ├── StreamingChatInterface.tsx # Real-time AI chat
-│   │   ├── ProgressiveFormPanel.tsx   # Multi-step travel wizard
-│   │   ├── SystemStatusDashboard.tsx  # Backend health monitor
-│   │   ├── InteractiveGraphVisualization.tsx # Agent graph
-│   │   ├── HumanApprovalPanel.tsx     # Approval interface
-│   │   ├── ExecutionMonitor.tsx       # Action logs
-│   │   ├── ActivitiesPanel.tsx        # Activity browser
-│   │   ├── SearchDestinations.tsx     # Destination search
-│   │   ├── LangGraphFlow.tsx          # Visual workflow
-│   │   └── ErrorBoundary.tsx          # Error handling
+│   │   ├── StreamingChatInterface.tsx       # Real-time AI chat
+│   │   ├── ProgressiveFormPanel.tsx         # Multi-step travel wizard
+│   │   ├── SystemStatusDashboard.tsx        # Backend health monitor
+│   │   ├── InteractiveGraphVisualization.tsx# Agent graph visualization
+│   │   ├── LangGraphFlow.tsx                # Visual workflow flow
+│   │   ├── HumanApprovalPanel.tsx           # Approval interface
+│   │   ├── ExecutionMonitor.tsx             # Execution logs
+│   │   ├── SearchDestinations.tsx           # Destination search
+│   │   ├── ActivitiesPanel.tsx              # Activities browser
+│   │   └── ErrorBoundary.tsx                # Error handling wrapper
 │   └── lib/
-│       ├── api.ts                     # Centralized API client
-│       └── store.ts                   # Zustand state management
-├── package.json                       # Dependencies
-├── next.config.js                     # Next.js configuration
-├── tailwind.config.ts                 # Tailwind configuration
-├── tsconfig.json                      # TypeScript configuration
-└── README.md                          # This file
+│       ├── api.ts                   # Centralized API client
+│       └── store.ts                 # Zustand state management (persisted)
+├── package.json                     # Dependencies & scripts
+├── next.config.js                   # Next.js configuration
+├── tailwind.config.ts               # Tailwind configuration
+├── postcss.config.js                # PostCSS configuration
+├── tsconfig.json                    # TypeScript configuration
+└── .env.example                     # Environment template
 ```
 
----
+## Technology Stack
 
-## ��� Components
+| Technology     | Purpose                                   |
+|----------------|-------------------------------------------|
+| Next.js 14     | React framework (App Router)               |
+| React 18       | UI library                                 |
+| TypeScript     | Type safety                                |
+| TailwindCSS    | Utility-first styling                      |
+| Zustand        | State management with `localStorage` persistence |
+| Axios          | HTTP client (declared; API client uses fetch) |
+| Lucide React   | Icon library                               |
 
-### StreamingChatInterface
-Real-time conversational AI interface with:
-- Message history with user/agent roles
-- Streaming responses from backend
-- Location-aware context
-- Auto-scroll to latest messages
-- Error handling and retry logic
+## API Client (`src/lib/api.ts`)
 
-### ProgressiveFormPanel  
-Multi-step travel planning wizard with:
-- **Step 1**: Geolocation (GPS with 20m precision)
-- **Step 2**: Real-time weather from Open-Meteo API
-- **Step 3**: OpenStreetMap reverse geocoding
-- **Step 4**: IP-based fallback (ipapi.co)
-- Auto-request location on mount
-- Season calculation by hemisphere
-
-### SystemStatusDashboard
-Live backend monitoring:
-- Health check with 3-second timeout
-- API status indicator (Active/Disconnected)
-- Execution logs display
-- Real-time status updates
-
-### InteractiveGraphVisualization
-Visual representation of:
-- Multi-agent workflow
-- Agent state transitions
-- Tool executions
-- Conditional routing paths
-
-### HumanApprovalPanel
-Human-in-the-loop interface:
-- Review AI recommendations
-- Approve/reject decisions
-- Provide feedback
-- Resume paused workflows
-
-### ExecutionMonitor
-Real-time action logging:
-- All system operations
-- Timestamp tracking
-- Agent/tool executions
-- Persisted in Zustand store
-
-### ActivitiesPanel
-Browse destination activities:
-- Filter by activity type
-- Destination-specific results
-- Number of travelers consideration
-
-### SearchDestinations  
-Destination search with:
-- Keyword search
-- Budget filtering
-- Climate preferences
-
----
-
-## ���️ Technology Stack
-
-| Technology | Version | Purpose |
-|------------|---------|---------|
-| Next.js | 14.0.0 | React framework (App Router) |
-| React | 18.2.0 | UI library |
-| TypeScript | 5.3.0 | Type safety |
-| TailwindCSS | 3.3.5 | Utility-first CSS framework |
-| Zustand | 4.4.0 | State management with persistence |
-| Axios | 1.6.0 | HTTP client |
-| Lucide React | 0.263.1 | Icon library (1000+ icons) |
-
----
-
-## ��� API Integration
-
-All API calls centralized in `src/lib/api.ts`:
+All backend communication is centralized here. Organized into three namespaces:
 
 ### chatAPI
-- `sendMessage(request)` - POST /api/chat
-- `streamMessage(request, callbacks)` - Streaming endpoint
-- `submitApproval(data)` - Human approval
-- `checkHealth()` - Backend health check
+- `sendMessage(request)` — POST `/api/chat`
+- `streamMessage(request, onChunk, onComplete, onError)` — SSE streaming chat
+- `submitApproval(request)` — POST `/approval`
+- `checkHealth()` — GET `/health`
 
 ### locationApi
-- `searchLocations(query)` - Search locations
-- `getLocationDetails(id)` - Location details
-- `getFullLocation(lat, lon)` - Reverse geocoding
-- `getUserContext(lat?, lon?)` - User context
+- `searchLocations(query)` — GET `/locations/search`
+- `getLocationDetails(name)` — GET `/locations/:name`
+- `getFullLocation()` — browser geolocation + OpenStreetMap (Nominatim) reverse geocoding
+- `getUserContext(lat?, lon?)` — POST `/api/get-user-context`
 
 ### travelApi
-- `getItinerary(request)` - Get travel itinerary
-- `updateItinerary(id, updates)` - Update itinerary
-- `sendChatMessage(message, location, history)` - Chat
-- `getGraphVisualization()` - Agent graph data
-- `searchDestinations()` - Search destinations
-- `healthCheck()` - API health
+- `getItinerary(sessionId?)` / `updateItinerary(itinerary)` — itinerary retrieval/update
+- `sendChatMessage(message, location, history)` — chat with context
+- `getGraphVisualization()` — GET `/graph` (agent graph, with mock fallback)
+- `searchDestinations(query, budget?)` — destination search
+- `healthCheck()` — GET `/health`
 
----
+> **Note:** some of the above endpoints are stubs on the frontend side. They gracefully fall back to mock data when the backend endpoint is not yet available, which lets the UI run during development.
 
-## ��� State Management
+## State Management (`src/lib/store.ts`)
 
-**Zustand store** (`src/lib/store.ts`):
+Zustand store with `persist` middleware (storage key `travel-assistant-storage`).
 
-```typescript
-interface AppState {
-  // Execution logs
-  executionLog: ExecutionLog[];
-  addExecutionLog: (log) => void;
-  
-  // Pending approvals
-  pendingApprovals: any[];
-  addPendingApproval: (approval) => void;
-  removePendingApproval: (id) => void;
-  
-  // User location
-  userLocation: LocationData | null;
-  setUserLocation: (location) => void;
-}
-```
+| Slice            | Description                                        |
+|------------------|----------------------------------------------------|
+| `messages`       | Chat history (user/assistant/system), persisted    |
+| `preferences`    | Travel preferences, persisted                      |
+| `agentExecutions`| Agent execution tracking                           |
+| `systemStatus`   | Backend health state                               |
+| `isStreaming`    | Whether a chat stream is in progress               |
+| `pendingApproval`| Active human-approval request                      |
+| `executionLog`   | Action log entries                                 |
+| `pendingApprovals`| All outstanding approvals                         |
+| `isLoading` / `currentDestination` | UI helpers                 |
 
-Features:
-- Persistent storage (localStorage)
-- TypeScript type safety
-- Centralized state
-- Easy debugging
+`useStore` is exported; `useAppStore` is provided as a backward-compatible alias.
 
----
-
-## ��� Geolocation Features
-
-### High-Precision GPS
-```typescript
-navigator.geolocation.getCurrentPosition(
-  success,
-  error,
-  { 
-    enableHighAccuracy: true,
-    timeout: 60000,  // 60 seconds for GPS fix
-    maximumAge: 0    // No cached positions
-  }
-)
-```
-
-Achieves ~20 meter accuracy
-
-### Reverse Geocoding
-OpenStreetMap Nominatim API:
-- `zoom=18` for maximum precision
-- `addressdetails=1` for full address
-- City, country, and coordinates
-
-### IP Fallback
-ipapi.co for automatic location when GPS denied:
-```typescript
-fetch('https://ipapi.co/json/')
-```
-
-### Weather Integration
-Open-Meteo API (no auth required):
-- Real-time temperature
-- Weather conditions
-- Humidity & wind speed
-- 7-day forecast
-
----
-
-## ��� Environment Variables
+## Environment Variables
 
 Create `.env.local`:
 
 ```bash
-# Backend API URL
+# Backend API URL (development -> http://localhost:8000)
 NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
----
+## Development Commands
 
-## ��� Styling
-
-**TailwindCSS** utility classes:
-- Responsive design (mobile-first)
-- Custom color palette
-- Dark mode ready
-- Lucide icons integration
-
-**Custom utilities** in `globals.css`:
-- Animations
-- Gradients
-- Custom components
-
----
-
-## ��� Development
-
-### Hot Reload
 ```bash
-npm run dev
-```
-Changes auto-refresh at http://localhost:3000
-
-### Type Checking
-```bash
-npx tsc --noEmit
+npm run dev       # hot reload dev server
+npx tsc --noEmit  # type checking
+npm run lint      # lint
+npm run build     # production build
 ```
 
-### Linting
-```bash
-npm run lint
-```
+## Troubleshooting
 
----
+**"API not connected" dashboard**
+1. Verify the backend is up: `curl http://localhost:8000/health`
+2. Check `NEXT_PUBLIC_API_URL` in `.env.local`
+3. Check the browser console for CORS errors
 
-## ��� Responsive Design
+**Geolocation not working**
+1. Grant location permission in the browser
+2. Use HTTPS in production (geolocation requires a secure context)
+3. The IP fallback activates automatically if GPS is denied
 
-- ✅ **Mobile** (320px+): Single column, touch-optimized
-- ✅ **Tablet** (768px+): Two-column layout
-- ✅ **Desktop** (1024px+): Full multi-panel interface
-
----
-
-## ��� Troubleshooting
-
-### "API not connected" in dashboard
-1. Verify backend running: `curl http://localhost:8000/health`
-2. Check `.env.local` has correct API URL
-3. Check browser console for CORS errors
-
-### Geolocation not working
-1. Grant browser location permissions
-2. Use HTTPS in production (required for geolocation)
-3. Check browser console for errors
-4. IP fallback activates automatically
-
-### Build errors
+**Build / dependency errors**
 ```bash
 rm -rf .next node_modules
 npm install
 npm run build
 ```
 
-### TypeScript errors
-Check `tsconfig.json` and run:
-```bash
-npx tsc --noEmit
-```
-
 ---
 
-## ��� Production Build
-
-```bash
-# Build optimized production bundle
-npm run build
-
-# Start production server
-npm start
-```
-
-Production optimizations:
-- Minified JavaScript/CSS
-- Image optimization
-- Code splitting
-- Tree shaking
-
----
-
-## ��� Related Documentation
-
-- [Backend Documentation](../backend/README.md)
-- [Main Project README](../README.md)
-
----
-
-**Part of Travel Assistant System**  
-**Built with ❤️ by Lazaroth93**
+**Part of Travel Assistant System - see the [main README](../README.md)**
