@@ -22,8 +22,8 @@ pydantic-settings==2.1.0
 langchain==0.1.14
 langgraph==0.0.34
 langchain-openai==0.1.0
-langchain-core==0.1.23
-langchain-community==0.0.20
+langchain-core>=0.1.37
+langchain-community>=0.0.30
 
 # ============================================
 # LangSmith Observability
