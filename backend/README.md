@@ -76,13 +76,26 @@ backend/
 │   │   ├── fallback_agent.py         # Error handling & recovery
 │   │   ├── multi_agent_system.py     # LangGraph orchestration (5 agents + 11 tools)
 │   │   └── models.py                 # Pydantic models & state
+│   ├── api/
+│   │   └── routes/
+│   │       ├── health.py             # Health check & root
+│   │       ├── system.py             # LLM config & available tools
+│   │       ├── travel.py             # Destinations, activities, info & recommendations
+│   │       ├── multi_agent.py        # Multi-agent execution, streaming & approvals
+│   │       └── chat.py               # Conversational chat & feedback
+│   ├── core/
+│   │   ├── config.py                 # Settings via pydantic-settings
+│   │   └── state.py                  # In-memory agent state (approvals, logs)
+│   ├── schemas/
+│   │   ├── common.py                 # Shared request schemas
+│   │   └── travel.py                 # Travel request schemas
 │   ├── services/
-│   │   └── llm_service.py            # OpenAI / Grok integration
+│   │   ├── llm_service.py            # OpenAI / Grok integration
+│   │   └── environment.py            # Weather, season & geolocation context
 │   ├── tools/
 │   │   ├── travel_tools.py           # Basic travel tools
 │   │   └── advanced_travel_tools.py  # Specialized tool suite (6 LangChain tools)
-│   ├── config.py                     # Settings via pydantic-settings
-│   └── main.py                       # FastAPI app (22+ endpoints)
+│   └── main.py                       # FastAPI bootstrap (routers + CORS)
 ├── .env.example                      # Environment template
 ├── requirements.txt                  # Python dependencies
 ├── langgraph.json                    # LangGraph configuration

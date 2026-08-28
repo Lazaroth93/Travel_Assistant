@@ -1,0 +1,1 @@
+"""Paquete core: configuración, estado y utilidades transversales."""
