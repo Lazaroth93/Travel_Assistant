@@ -1,6 +1,6 @@
 # Travel Assistant
 
-> Full-stack AI-powered travel planning assistant with multi-agent orchestration, real-time streaming and human-in-the-loop approval workflows.
+> Asistente de planificación de viajes con IA de pila completa: orquestación multi-agente, streaming en tiempo real y flujos de aprobación human-in-the-loop.
 
 [![Next.js](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.104-009688)](https://fastapi.tiangolo.com/)
@@ -8,85 +8,94 @@
 
 ---
 
-## What is it?
+## ¿Qué es?
 
-An application that lets users plan trips through a conversational assistant. A LangGraph-powered backend orchestrates multiple agents (destination finder, activity planner, budget optimizer, approval manager, etc.) to build and refine travel recommendations. A Next.js frontend exposes an interactive chat, real-time execution monitoring and an approval UI for recommendations.
+Una aplicación que permite a los usuarios planificar viajes a través de un asistente conversacional. El backend, construido con LangGraph, orquesta múltiples agentes (buscador de destinos, planificador de actividades, optimizador de presupuesto, gestor de aprobaciones, etc.) para construir y refinar recomendaciones de viaje. El frontend de Next.js ofrece una **vista única de planificación para el usuario final** (mobile-first) y una **demo técnica** con los paneles de seguimiento del sistema.
 
-## Features
+## Vistas de la aplicación
 
-- **Multi-agent planning** — several specialized agents cooperate to produce travel plans
-- **Conversational chat** — streamed (SSE) responses from the assistant
-- **Human-in-the-loop approvals** — expensive or risky recommendations pause and wait for user confirmation
-- **Live observability** — execution logs, agent graph visualization and backend health dashboard
-- **Geolocation & weather** — GPS with reverse geocoding (OpenStreetMap), IP fallback and real-time weather
-- **Progressive form wizard** — structured step-by-step trip configuration
+| Ruta    | Descripción                                                                                                                     |
+|---------|---------------------------------------------------------------------------------------------------------------------------------|
+| `/`     | **Planificador de viajes** — vista única pensada para el usuario: tarjeta de ubicación (permiso GPS, respaldo por IP y clima real) seguida de un flujo coherente de chat / formulario progresivo y recomendaciones personalizadas. |
+| `/demo` | **Demo técnica** — paneles de desarrollo (estado del sistema, grafo de agentes, flujo LangGraph, aprobaciones humanas, monitor de ejecución, chat, búsqueda de destinos y actividades) y la ficha tecnológica del proyecto. |
 
-## Technology Stack
+## Características
 
-| Layer          | Technologies                                       |
-|----------------|----------------------------------------------------|
-| Frontend       | Next.js 14, TypeScript, TailwindCSS, Zustand, Axios |
-| Backend        | FastAPI, LangGraph, LangChain, OpenAI GPT-4 / Grok  |
-| Observability  | LangSmith                                          |
+- **Vista única de planificación** — experiencia mobile-first: ubicación → chat o formulario → recomendaciones en una sola pantalla
+- **Contexto de ubicación persistente** — ciudad, clima y temporada se guardan para no volver a solicitarlos en cada visita
+- **Planificación multi-agente** — varios agentes especializados cooperan para generar planes de viaje
+- **Chat conversacional** — respuestas en streaming (SSE) del asistente
+- **Aprobaciones human-in-the-loop** — las recomendaciones costosas o arriesgadas se pausan y esperan confirmación del usuario
+- **Observabilidad en vivo** — logs de ejecución, visualización del grafo de agentes y dashboard de salud del backend (en `/demo`)
+- **Geolocalización y clima** — GPS con geocodificación inversa (OpenStreetMap), respaldo por IP y clima en tiempo real (Open-Meteo)
+- **Formulario progresivo** — configuración del viaje paso a paso (propósito, actividades, viajeros, etc.)
 
-## Project Structure
+## Stack Tecnológico
+
+| Capa            | Tecnologías                                        |
+|-----------------|----------------------------------------------------|
+| Frontend        | Next.js 14, TypeScript, TailwindCSS, Zustand, Axios |
+| Backend         | FastAPI, LangGraph, LangChain, OpenAI GPT-4 / Grok  |
+| Observabilidad  | LangSmith                                          |
+
+## Estructura del proyecto
 
 ```
 Travel_Assistant/
-├── backend/     # FastAPI + LangGraph multi-agent API
-└── frontend/    # Next.js 14 web application
+├── backend/     # API multi-agente: FastAPI + LangGraph
+└── frontend/    # Aplicación web Next.js 14 (planificador + demo técnica)
 ```
 
-Detailed documentation:
-- [Backend Documentation](./backend/README.md)
-- [Frontend Documentation](./frontend/README.md)
+Documentación detallada:
+- [Documentación del backend](./backend/README.md)
+- [Documentación del frontend](./frontend/README.md)
 
-## Repository Workflow
+## Flujo de trabajo del repositorio
 
-The repository follows a simple two-branch workflow:
+El repositorio sigue un flujo sencillo de dos ramas:
 
 ```
-main      -> stable, release-ready code (production)
-develop   -> integration branch; all feature work lands here first
-feature/* -> short-lived branches created from develop, merged via PRs
+main      -> estable, listo para producción
+develop   -> rama de integración; todo el trabajo de funcionalidades llega aquí primero
+feature/* -> ramas de corta duración creadas desde develop, fusionadas mediante PRs
 ```
 
-- **`develop`** is the default working branch where backend and frontend changes are integrated.
-- New work always branches off `develop` (e.g. `feature/chat-streaming`).
-- `main` only receives merges from `develop` when a release is ready.
+- **`develop`** es la rama de trabajo por defecto donde se integran los cambios de backend y frontend.
+- El trabajo nuevo siempre se crea desde `develop` (p. ej. `feature/chat-streaming`).
+- **`main`** solo recibe merges de `develop` cuando una versión está lista para publicarse.
 
-## Quick Start
+## Inicio rápido
 
-### Prerequisites
+### Requisitos previos
 
-- Node.js 18+ and npm
+- Node.js 18+ y npm
 - Python 3.10+
-- An OpenAI API key (or a Grok key as an alternative LLM provider)
+- Una clave de OpenAI (o una clave de Grok como proveedor alternativo de LLM)
 
-### 1. Start the backend
+### 1. Iniciar el backend
 
 ```bash
 cd backend
-python -m venv .venv            # create virtual environment
-.venv\Scripts\activate          # Windows       (macOS/Linux: source .venv/bin/activate)
-cp .env.example .env            # then add your OPENAI_API_KEY
-pip install -r requirements.txt # install dependencies
-bash restart_backend.sh         # or: .venv\Scripts\python.exe run.py
+python -m venv .venv            # crear el entorno virtual
+.venv\Scripts\activate          # Windows      (macOS/Linux: source .venv/bin/activate)
+cp .env.example .env            # y añadir tu OPENAI_API_KEY
+pip install -r requirements.txt # instalar dependencias
+bash restart_backend.sh         # o: .venv\Scripts\python.exe run.py
 ```
 
-The API is now available at `http://localhost:8000` with interactive docs at `http://localhost:8000/docs`.
+La API queda disponible en `http://localhost:8000` con documentación interactiva en `http://localhost:8000/docs`.
 
-### 2. Start the frontend
+### 2. Iniciar el frontend
 
 ```bash
 cd frontend
-npm install                     # install dependencies
-cp .env.example .env.local      # configure NEXT_PUBLIC_API_URL
-npm run dev                     # start the dev server
+npm install                     # instalar dependencias
+cp .env.example .env.local      # configurar NEXT_PUBLIC_API_URL
+npm run dev                     # iniciar el servidor de desarrollo
 ```
 
-Open `http://localhost:3000` in your browser.
+Abre `http://localhost:3000` en tu navegador: verás el planificador (`/`) y, desde su pie de página, el acceso a la demo técnica (`/demo`).
 
 ---
 
-**Built by [Lazaroth93](https://github.com/Lazaroth93)**
+**Creado por [Lazaroth93](https://github.com/Lazaroth93)**
