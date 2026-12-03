@@ -1,101 +1,137 @@
 # Travel Assistant
 
-> Asistente de planificación de viajes con IA de pila completa: orquestación multi-agente, streaming en tiempo real y flujos de aprobación human-in-the-loop.
+An AI-assisted trip-planning application. A Next.js interface communicates with a FastAPI backend that coordinates travel-planning agents with LangGraph. The project demonstrates multi-agent orchestration, server-sent-event (SSE) responses, and human approval flows.
 
-[![Next.js](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.104-009688)](https://fastapi.tiangolo.com/)
-[![LangGraph](https://img.shields.io/badge/LangGraph-0.0.34-blue)](https://langchain-ai.github.io/langgraph/)
+> **Status:** Portfolio / development project. No public hosted demo is currently configured. The `/demo` route is available when running the frontend locally.
 
----
+## What it does
 
-## ¿Qué es?
+- Collects trip preferences through chat or a progressive form.
+- Coordinates destination, activity, and budget-planning steps.
+- Streams responses and exposes agent execution/approval state in a technical demo view.
+- Uses location and weather context where browser permissions and external services allow.
 
-Una aplicación que permite a los usuarios planificar viajes a través de un asistente conversacional. El backend, construido con LangGraph, orquesta múltiples agentes (buscador de destinos, planificador de actividades, optimizador de presupuesto, gestor de aprobaciones, etc.) para construir y refinar recomendaciones de viaje. El frontend de Next.js ofrece una **vista única de planificación para el usuario final** (mobile-first) y una **demo técnica** con los paneles de seguimiento del sistema.
+## Architecture
 
-## Vistas de la aplicación
-
-| Ruta    | Descripción                                                                                                                     |
-|---------|---------------------------------------------------------------------------------------------------------------------------------|
-| `/`     | **Planificador de viajes** — vista única pensada para el usuario: tarjeta de ubicación (permiso GPS, respaldo por IP y clima real) seguida de un flujo coherente de chat / formulario progresivo y recomendaciones personalizadas. |
-| `/demo` | **Demo técnica** — paneles de desarrollo (estado del sistema, grafo de agentes, flujo LangGraph, aprobaciones humanas, monitor de ejecución, chat, búsqueda de destinos y actividades) y la ficha tecnológica del proyecto. |
-
-## Características
-
-- **Vista única de planificación** — experiencia mobile-first: ubicación → chat o formulario → recomendaciones en una sola pantalla
-- **Contexto de ubicación persistente** — ciudad, clima y temporada se guardan para no volver a solicitarlos en cada visita
-- **Planificación multi-agente** — varios agentes especializados cooperan para generar planes de viaje
-- **Chat conversacional** — respuestas en streaming (SSE) del asistente
-- **Aprobaciones human-in-the-loop** — las recomendaciones costosas o arriesgadas se pausan y esperan confirmación del usuario
-- **Observabilidad en vivo** — logs de ejecución, visualización del grafo de agentes y dashboard de salud del backend (en `/demo`)
-- **Geolocalización y clima** — GPS con geocodificación inversa (OpenStreetMap), respaldo por IP y clima en tiempo real (Open-Meteo)
-- **Formulario progresivo** — configuración del viaje paso a paso (propósito, actividades, viajeros, etc.)
-
-## Stack Tecnológico
-
-| Capa            | Tecnologías                                        |
-|-----------------|----------------------------------------------------|
-| Frontend        | Next.js 14, TypeScript, TailwindCSS, Zustand, Axios |
-| Backend         | FastAPI, LangGraph, LangChain, OpenAI GPT-4 / Grok  |
-| Observabilidad  | LangSmith                                          |
-
-## Estructura del proyecto
-
-```
-Travel_Assistant/
-├── backend/     # API multi-agente: FastAPI + LangGraph
-└── frontend/    # Aplicación web Next.js 14 (planificador + demo técnica)
+```text
+Browser
+  └── Next.js 14 + TypeScript frontend
+        ├── User planner: /
+        └── Technical dashboard: /demo
+              │ HTTP / SSE
+              ▼
+        FastAPI backend
+          ├── REST routes and Pydantic schemas
+          ├── LangGraph agent orchestration
+          ├── LLM provider integration (OpenAI or Grok)
+          └── Environment / travel services
 ```
 
-Documentación detallada:
-- [Documentación del backend](./backend/README.md)
-- [Documentación del frontend](./frontend/README.md)
+The backend and frontend are separate applications in `backend/` and `frontend/`. Some frontend integrations have mock fallbacks; check the relevant API/client code before treating a displayed value as a live external result.
 
-## Flujo de trabajo del repositorio
+## Tech stack
 
-El repositorio sigue un flujo sencillo de dos ramas:
+| Area | Technologies |
+|---|---|
+| Frontend | Next.js 14, React 18, TypeScript, Tailwind CSS, Zustand |
+| Backend | Python, FastAPI, Pydantic |
+| AI orchestration | LangGraph, LangChain, OpenAI or Grok |
+| Streaming | Server-Sent Events (SSE) |
+| Optional observability | LangSmith |
 
-```
-main      -> estable, listo para producción
-develop   -> rama de integración; todo el trabajo de funcionalidades llega aquí primero
-feature/* -> ramas de corta duración creadas desde develop, fusionadas mediante PRs
-```
+## Requirements
 
-- **`develop`** es la rama de trabajo por defecto donde se integran los cambios de backend y frontend.
-- El trabajo nuevo siempre se crea desde `develop` (p. ej. `feature/chat-streaming`).
-- **`main`** solo recibe merges de `develop` cuando una versión está lista para publicarse.
-
-## Inicio rápido
-
-### Requisitos previos
-
-- Node.js 18+ y npm
+- Node.js 18+ and npm
 - Python 3.10+
-- Una clave de OpenAI (o una clave de Grok como proveedor alternativo de LLM)
+- An API key for the configured LLM provider to use AI-backed flows
 
-### 1. Iniciar el backend
+## Run locally
+
+### 1. Start the backend
 
 ```bash
 cd backend
-python -m venv .venv            # crear el entorno virtual
-.venv\Scripts\activate          # Windows      (macOS/Linux: source .venv/bin/activate)
-cp .env.example .env            # y añadir tu OPENAI_API_KEY
-pip install -r requirements.txt # instalar dependencias
-bash restart_backend.sh         # o: .venv\Scripts\python.exe run.py
+python -m venv .venv
 ```
 
-La API queda disponible en `http://localhost:8000` con documentación interactiva en `http://localhost:8000/docs`.
+Activate the environment:
 
-### 2. Iniciar el frontend
+```bash
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+
+# macOS / Linux
+source .venv/bin/activate
+```
+
+Install dependencies and configure the provider:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Copy `backend/.env.example` to `backend/.env`, then set `OPENAI_API_KEY`; alternatively set `LLM_PROVIDER=grok` and `GROK_API_KEY`. Never commit `.env` or paste real keys into source control.
+
+Run the API:
+
+```bash
+python run.py
+```
+
+The API is expected at `http://localhost:8000`; interactive API documentation is at `http://localhost:8000/docs`.
+
+### 2. Start the frontend
+
+In a second terminal:
 
 ```bash
 cd frontend
-npm install                     # instalar dependencias
-cp .env.example .env.local      # configurar NEXT_PUBLIC_API_URL
-npm run dev                     # iniciar el servidor de desarrollo
+npm ci
 ```
 
-Abre `http://localhost:3000` en tu navegador: verás el planificador (`/`) y, desde su pie de página, el acceso a la demo técnica (`/demo`).
+Copy `frontend/.env.example` to `frontend/.env.local`. Set `NEXT_PUBLIC_API_URL=http://localhost:8000` for local development, then run:
 
----
+```bash
+npm run dev
+```
 
-**Creado por [Lazaroth93](https://github.com/Lazaroth93)**
+Open `http://localhost:3000` for the planner and `http://localhost:3000/demo` for the technical dashboard.
+
+## Verification
+
+Frontend checks:
+
+```bash
+cd frontend
+npx tsc --noEmit
+npm run build
+```
+
+Backend API smoke check (with the backend running):
+
+```bash
+curl http://localhost:8000/health
+```
+
+There is no dedicated automated test suite in the current repository snapshot. The build, type-check, and health check above are setup/smoke checks, not a substitute for unit and integration tests.
+
+## Repository layout
+
+```text
+backend/   FastAPI application, agents, routes, schemas, services
+frontend/  Next.js app, planner, technical demo, API client and state
+```
+
+More detail: [backend README](backend/README.md) · [frontend README](frontend/README.md)
+
+## Demo and screenshots
+
+There is no hosted demo URL at this time. Run the app locally using the steps above. The frontend's `/demo` route shows the agent graph, execution monitor, status, and approval UI.
+
+## Security
+
+Keep provider keys in local environment files or a deployment secret manager. The `.env.example` files contain placeholders only.
+
+## Contributors
+
+Personal portfolio contribution: **Andrés Lázaro**. This repository includes collaborative work; see the Git history and project attribution for the contributions of other team members.
